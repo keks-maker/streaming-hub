@@ -1,12 +1,16 @@
 # Streaming Hub
 
+🇩🇪 [Deutsch](#deutsch) · 🇬🇧 [English](#english)
+
+## Deutsch
+
 Zentrale Streaming-Anwendung mit Widevine-DRM-Unterstützung. Bündelt Streaming-Dienste, Mediatheken, Live-TV, Online-Radio und Podcasts in einer einheitlichen Oberfläche. Verfügbar für macOS (Apple Silicon und Intel) und Linux (x86_64).
 
 Dieses Repository enthält die fertigen Releases und den Installer. Der Quellcode ist nicht öffentlich.
 
 ![Start-Dashboard mit den Bereichen Live-TV, Radio, Streaming, Mediatheken und Einstellungen](assets/screenshots/startseite.png)
 
-## Funktionen
+### Funktionen
 
 - **Live-TV** mit Senderkacheln, Favoriten, Programmführer (EPG), Aufnahmen und Zeitversetztem Fernsehen
 - **Radio** mit rund 250 deutschen Sendern, eigenen Sendern, Mini-Player und Steuerung aus dem Menüzeilensymbol
@@ -16,7 +20,7 @@ Dieses Repository enthält die fertigen Releases und den Installer. Der Quellcod
 - **Bild-in-Bild**, Verlauf, Backup/Restore, Hell- und Dunkel-Design
 - **Auto-Update** direkt aus der App
 
-## Installation
+### Installation
 
 Unter Linux und macOS erkennt der Installer Betriebssystem und Architektur automatisch:
 
@@ -39,18 +43,73 @@ Ein abweichender Installationspfad kann über `INSTALL_DIR` gesetzt werden. Auf 
 
 Auf Linux-Systemen, die User-Namespaces einschränken (Ubuntu 24.04+), richtet der Installer nach Rückfrage ein AppArmor-Profil ein; ohne Rückfrage mit `--apparmor`.
 
-### Manueller Download
+#### Manueller Download
 
 Alternativ gibt es unter [Releases](https://github.com/keks-maker/streaming-hub/releases) die Pakete zum Download: `vX.Y.Z` (macOS Apple Silicon), `vX.Y.Z-x64` (macOS Intel) und `vX.Y.Z-linux` (Linux x86_64).
 
-## Auto-Update
+### Auto-Update
 
 Der Update-Button in der Navigationsleiste zeigt den Status: grüner Haken (aktuell) oder roter Pfeil (Update verfügbar). Ein Klick lädt die neue Version und startet die App neu. Laufende Aufnahmen vorher beenden.
 
-## Hinweise
+### Hinweise
 
 Die Aufnahme-Funktion nutzt gebündelte ffmpeg/ffprobe-Programme als eigene Prozesse (GPL-Builds). Quellcode und Lizenztexte stehen bei den jeweiligen Anbietern (osxexperts.net, evermeet.cx, johnvansickle.com).
 
-## Lizenz
+### Lizenz
+
+MIT
+
+## English
+
+A central streaming application with Widevine DRM support. It brings streaming services, public broadcaster media libraries, live TV, online radio and podcasts together in one unified interface. Available for macOS (Apple Silicon and Intel) and Linux (x86_64).
+
+This repository contains the finished releases and the installer. The source code is not public.
+
+### Features
+
+- **Live TV** with channel tiles, favorites, program guide (EPG), recordings and time-shifted viewing
+- **Radio** with around 250 German stations, custom stations, mini player and control from the menu bar icon
+- **Podcasts**: search, subscribe, listening progress and resume
+- **Media libraries** ARD, ZDF and ARTE
+- **Streaming services** with Widevine (Netflix, Disney+, Prime Video) and YouTube with mini player
+- **Picture-in-picture**, history, backup/restore, light and dark theme
+- **Auto-update** directly from the app
+
+### Installation
+
+On Linux and macOS the installer detects the operating system and architecture automatically:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/keks-maker/streaming-hub/main/install.sh | bash
+```
+
+| Requirement | Support |
+|---|---|
+| **Node.js** | >= 22.12 (only for the installer's release selection) |
+| **Linux** | x86_64; package manager apt, dnf, pacman or zypper |
+| **macOS** | Intel (x64) and Apple Silicon (arm64) |
+
+The installer downloads the matching release package and installs it:
+
+- **Linux**: to `~/.local/share/streaming-hub`, with an entry in the application menu.
+- **macOS**: app files under `~/Library/Application Support/Streaming Hub`, app bundle under `~/Applications/Streaming Hub.app`.
+
+A different installation path can be set via `INSTALL_DIR`. On macOS the installer uses Homebrew if Node.js is missing or too old. Windows is not supported.
+
+On Linux systems that restrict user namespaces (Ubuntu 24.04+), the installer sets up an AppArmor profile after asking for confirmation; without asking, use `--apparmor`.
+
+#### Manual download
+
+Alternatively, the packages are available for download under [Releases](https://github.com/keks-maker/streaming-hub/releases): `vX.Y.Z` (macOS Apple Silicon), `vX.Y.Z-x64` (macOS Intel) and `vX.Y.Z-linux` (Linux x86_64).
+
+### Auto-update
+
+The update button in the navigation bar shows the status: green check mark (up to date) or red arrow (update available). One click downloads the new version and restarts the app. Stop any running recordings first.
+
+### Notes
+
+The recording feature uses bundled ffmpeg/ffprobe programs as separate processes (GPL builds). Source code and license texts are available from the respective providers (osxexperts.net, evermeet.cx, johnvansickle.com).
+
+### License
 
 MIT
