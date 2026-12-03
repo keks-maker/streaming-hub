@@ -1,21 +1,40 @@
-MIT License
+Proprietäre Lizenz / Proprietary License
 
-Copyright (c) 2026 keks-maker
+Copyright (c) 2026 keks-maker. Alle Rechte vorbehalten / All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+DEUTSCH
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. Die Nutzung der veröffentlichten Releases (Installer und Pakete) ist zum
+   privaten Gebrauch erlaubt.
+2. Ohne vorherige schriftliche Erlaubnis des Rechteinhabers ist untersagt:
+   Kopieren, Verändern, Weitergabe und Veröffentlichung des Programmcodes
+   (ganz oder teilweise) sowie Dekompilieren und Reverse Engineering, soweit
+   dies gesetzlich nicht zwingend erlaubt ist.
+3. Ausnahme: Die Dateien install.sh und lib/github-releases.js stehen unter
+   der MIT-Lizenz (Copyright (c) 2026 keks-maker) und dürfen frei verwendet,
+   kopiert, verändert und weitergegeben werden, sofern dieser Hinweis erhalten
+   bleibt. Sie werden ohne jede Gewähr bereitgestellt.
+4. Die Software wird "wie besehen" ohne Gewähr jeder Art bereitgestellt. Der
+   Rechteinhaber haftet nicht für Schäden aus der Nutzung, soweit gesetzlich
+   zulässig.
+5. Drittkomponenten (node_modules, Electron/castlabs, ffmpeg/ffprobe als
+   GPL-Builds in separaten Prozessen u. a.) unterliegen ihren eigenen Lizenzen.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+ENGLISH
+
+1. Use of the published releases (installers and packages) is permitted for
+   private use.
+2. Without prior written permission of the copyright holder, the following is
+   prohibited: copying, modifying, distributing and publishing the source code
+   (in whole or in part), as well as decompiling and reverse engineering, to
+   the extent not mandatorily permitted by law.
+3. Exception: install.sh and lib/github-releases.js are licensed under the MIT
+   License (Copyright (c) 2026 keks-maker) and may be freely used, copied,
+   modified and distributed, provided this notice is retained. They are
+   provided without warranty of any kind.
+4. The software is provided "as is", without warranty of any kind. To the
+   extent permitted by law, the copyright holder is not liable for any damages
+   arising from its use.
+5. Third-party components (node_modules, Electron/castlabs, ffmpeg/ffprobe GPL
+   builds running as separate processes, etc.) are subject to their own
+   licenses.

@@ -57,7 +57,7 @@ Die Aufnahme-Funktion nutzt gebündelte ffmpeg/ffprobe-Programme als eigene Proz
 
 ### Lizenz
 
-MIT
+Proprietär, alle Rechte vorbehalten – siehe [LICENSE](LICENSE).
 
 ## English
 
@@ -112,4 +112,4 @@ The recording feature uses bundled ffmpeg/ffprobe programs as separate processes
 
 ### License
 
-MIT
+Proprietary, all rights reserved – see [LICENSE](LICENSE).
