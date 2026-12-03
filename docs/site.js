@@ -25,8 +25,21 @@
 
   /* ---------- Hell/Dunkel ---------- */
   function theme() { return root.dataset.theme || (dark.matches ? 'dark' : 'light'); }
+  function playClip(v) { var r = v.play(); if (r && r.catch) r.catch(function () {}); }
+  function setClip(v, t) {
+    var base = v.dataset.clip + '-' + t;
+    if (v.getAttribute('poster') !== base + '.webp') v.setAttribute('poster', base + '.webp');
+    var src = base + '.mp4';
+    if (v.getAttribute('src') === src) return;
+    var was = !v.paused, at = v.currentTime;
+    v.setAttribute('src', src);
+    if (!was) return;
+    if (at > 0) v.addEventListener('loadedmetadata', function () { try { v.currentTime = at; } catch (e) {} }, { once: true });
+    playClip(v);
+  }
   function applyImages() {
     var t = theme();
+    doc.querySelectorAll('video[data-clip]').forEach(function (v) { setClip(v, t); });
     doc.querySelectorAll('img[data-img]').forEach(function (img) {
       var want = img.dataset.img + '-' + t + '.' + img.dataset.ext;
       if (img.getAttribute('src') !== want) img.setAttribute('src', want);
@@ -62,16 +75,18 @@
     el.setAttribute('aria-roledescription', TX.show);
     el.setAttribute('aria-label', TX.shots + panel.dataset.label);
     var stage = doc.createElement('div'); stage.className = 'stage';
-    var caps = [];
+    var caps = [], clips = [];
     figs.forEach(function (f, i) {
       var cap = f.querySelector('figcaption');
-      caps.push(cap ? cap.textContent : (f.querySelector('img').alt || ''));
+      var media = f.querySelector('video[data-clip], img');
+      var isClip = media.tagName === 'VIDEO';
+      caps.push(cap ? cap.textContent : (media.alt || media.getAttribute('aria-label') || ''));
       if (cap) cap.remove();
       var slide = doc.createElement('figure'); slide.className = 'slide';
-      var img = f.querySelector('img');
-      img.setAttribute('loading', 'lazy');
-      slide.appendChild(img);
+      if (!isClip) media.setAttribute('loading', 'lazy');
+      slide.appendChild(media);
       stage.appendChild(slide);
+      clips.push(isClip ? media : null);
     });
     wrappers.forEach(function (w) { w.remove(); });
     el.appendChild(stage);
@@ -108,14 +123,22 @@
     function sync() {
       clearTimeout(timer); timer = null;
       var run = n > 1 && !userPaused && !hover && !focusIn && isActive();
-      if (run) timer = setTimeout(function () { go(idx + 1); }, 5000);
+      var cur = clips[idx], playClipNow = !userPaused && isActive();
+      if (run && !(cur && !cur.dataset.failed)) timer = setTimeout(function () { go(idx + 1); }, 5000);
+      clips.forEach(function (v, k) {
+        if (!v) return;
+        if (k === idx && playClipNow && !v.dataset.failed) { if (v.paused && !v.ended) playClip(v); }
+        else if (!v.paused) v.pause();
+      });
       el.dataset.playing = run ? 'true' : 'false';
       el.dataset.paused = userPaused ? 'true' : 'false';
       if (pause) { var l = userPaused ? TX.play : TX.pause; pause.setAttribute('aria-label', l); pause.title = l; }
       caption.setAttribute('aria-live', userPaused || hover || focusIn ? 'polite' : 'off');
     }
     function go(i) {
+      var moved = (i + n) % n !== idx;
       idx = (i + n) % n;
+      if (moved && clips[idx]) { try { clips[idx].currentTime = 0; } catch (e) {} }
       for (var k = 0; k < n; k++) {
         var on = k === idx;
         slides[k].classList.toggle('is-on', on);
@@ -138,6 +161,16 @@
       el.addEventListener('focusin', function () { focusIn = true; sync(); });
       el.addEventListener('focusout', function () { focusIn = el.contains(doc.activeElement); sync(); });
     }
+    clips.forEach(function (v, k) {
+      if (!v) return;
+      if (n > 1) v.loop = false;
+      v.controls = false;
+      v.addEventListener('ended', function () {
+        if (n > 1 && !userPaused && !hover && !focusIn) { go(idx + 1); return; }
+        v.currentTime = 0; sync();
+      });
+      v.addEventListener('error', function () { v.dataset.failed = '1'; sync(); });
+    });
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) { inView = es[es.length - 1].isIntersecting; sync(); }).observe(el);
     } else { inView = true; }
