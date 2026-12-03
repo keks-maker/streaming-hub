@@ -8,6 +8,8 @@ Zentrale Streaming-Anwendung mit Widevine-DRM-Unterstützung. Bündelt Streaming
 
 Dieses Repository enthält die fertigen Releases und den Installer. Der Quellcode ist nicht öffentlich.
 
+Ausführliche Funktionsbeschreibung: [Webseite](https://keks-maker.github.io/streaming-hub/).
+
 ![Start-Dashboard mit den Bereichen Live-TV, Radio, Streaming, Mediatheken und Einstellungen](assets/screenshots/startseite.png)
 
 ### Funktionen
@@ -64,6 +66,8 @@ Proprietär, alle Rechte vorbehalten – siehe [LICENSE](LICENSE).
 A central streaming application with Widevine DRM support. It brings streaming services, public broadcaster media libraries, live TV, online radio and podcasts together in one unified interface. Available for macOS (Apple Silicon and Intel) and Linux (x86_64).
 
 This repository contains the finished releases and the installer. The source code is not public.
+
+Full feature description: [website](https://keks-maker.github.io/streaming-hub/en/).
 
 ### Features
 
