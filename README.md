@@ -10,14 +10,17 @@ Dieses Repository enthält die fertigen Releases und den Installer. Der Quellcod
 
 Ausführliche Funktionsbeschreibung: [Webseite](https://keks-maker.github.io/streaming-hub/).
 
-![Start-Dashboard mit den Bereichen Live-TV, Radio, Streaming, Mediatheken und Einstellungen](assets/screenshots/startseite.png)
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/startseite-light.png">
+  <img src="assets/screenshots/startseite-dark.png" alt="Start-Dashboard mit den Bereichen Live-TV, Radio, Podcasts, Streaming, Mediatheken und Einstellungen" width="800">
+</picture>
 
 ### Funktionen
 
 - **Live-TV** mit Senderkacheln, Favoriten, Programmführer (EPG), Aufnahmen und Zeitversetztem Fernsehen
 - **Radio** mit rund 250 deutschen Sendern, eigenen Sendern, Mini-Player und Steuerung aus dem Menüzeilensymbol
 - **Podcasts** suchen, abonnieren, Hörstatus und Fortsetzen
-- **Mediatheken** ARD, ZDF und ARTE
+- **Mediatheken** ARD, ZDF und ARTE direkt in der App, mit Downloads für den privaten Gebrauch
 - **Streaming-Dienste** mit Widevine (Netflix, Disney+, Prime Video) und YouTube mit Mini-Player
 - **Bild-in-Bild**, Verlauf, Backup/Restore, Hell- und Dunkel-Design
 - **Auto-Update** direkt aus der App
@@ -69,12 +72,17 @@ This repository contains the finished releases and the installer. The source cod
 
 Full feature description: [website](https://keks-maker.github.io/streaming-hub/en/).
 
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/startseite-light.png">
+  <img src="assets/screenshots/startseite-dark.png" alt="Home dashboard with the areas Live TV, Radio, Podcasts, Streaming, Media libraries and Settings" width="800">
+</picture>
+
 ### Features
 
 - **Live TV** with channel tiles, favorites, program guide (EPG), recordings and time-shifted viewing
 - **Radio** with around 250 German stations, custom stations, mini player and control from the menu bar icon
 - **Podcasts**: search, subscribe, listening progress and resume
-- **Media libraries** ARD, ZDF and ARTE
+- **Media libraries** ARD, ZDF and ARTE directly in the app, with downloads for private use
 - **Streaming services** with Widevine (Netflix, Disney+, Prime Video) and YouTube with mini player
 - **Picture-in-picture**, history, backup/restore, light and dark theme
 - **Auto-update** directly from the app
