@@ -565,13 +565,7 @@ NODE
     [ -z "$(find "$LINUX_APP_ROOT" -type l -print -quit)" ] || error "Release-Asset enthält unerwartete Symlinks. Es wurde nichts installiert."
     PKG_VERSION="$(node -p 'require(process.argv[1]).version' "$LINUX_APP_ROOT/resources/app/package.json" 2>/dev/null || true)"
     [ "$PKG_VERSION" = "$RELEASE_VERSION" ] || error "Version im Paket ($PKG_VERSION) passt nicht zum Release ($RELEASE_VERSION). Es wurde nichts installiert."
-    # ffmpeg-Binaries der bisherigen Installation übernehmen (sonst lädt die App sie beim Start neu)
-    for ff in ffmpeg ffprobe .ffmpeg-release .ffmpeg-sha256.json; do
-      if [ -f "$INSTALL_DIR/resources/app/bin/$ff" ] && [ ! -e "$LINUX_APP_ROOT/resources/app/bin/$ff" ]; then
-        mkdir -p "$LINUX_APP_ROOT/resources/app/bin"
-        cp -p "$INSTALL_DIR/resources/app/bin/$ff" "$LINUX_APP_ROOT/resources/app/bin/$ff"
-      fi
-    done
+    # ffmpeg/ffprobe liegen fest im Paket; Binaries einer früheren Installation (alter Download) werden nicht übernommen
     LINUX_ROLLBACK="$INSTALL_DIR.install-rollback.$$"
     if [ -e "$INSTALL_DIR" ]; then mv "$INSTALL_DIR" "$LINUX_ROLLBACK" || error "Bestehende Installation konnte nicht gesichert werden."; fi
     if ! mv "$LINUX_APP_ROOT" "$INSTALL_DIR"; then
@@ -687,13 +681,13 @@ if [ "$RELEASE_MODE" = "0" ]; then
   # ------------------------------------------------------------------
   # ffmpeg/ffprobe (Aufnahme-Feature)
   # ------------------------------------------------------------------
-  info "Prüfe gebündelte ffmpeg/ffprobe-Binaries …"
-  node "$INSTALL_DIR/bin/ensure-ffmpeg.js" || error "ffmpeg-Bündelung fehlgeschlagen.
+  info "Baue ffmpeg/ffprobe aus dem Quelltext (gepinnte Version, LGPL) …"
+  (cd "$INSTALL_DIR" && npm run ffmpeg:dev) || error "ffmpeg-Build fehlgeschlagen.
 
   Die Aufnahme-Funktion benötigt ffmpeg/ffprobe im App-Verzeichnis
-  ($INSTALL_DIR/bin/). Ursache siehe Ausgabe oben (Netzwerk/Prüfsumme).
-  Lösung: Installer erneut ausführen oder beschädigte Dateien in
-  $INSTALL_DIR/bin/ löschen."
+  ($INSTALL_DIR/bin/). Der Build braucht eine C-Toolchain (macOS: Xcode Command Line
+  Tools und nasm; Linux: gcc, make, perl, nasm, pkg-config). Ursache siehe Ausgabe oben.
+  Besser: den Installer ohne --source=git verwenden, das Release-Paket bringt ffmpeg mit."
 fi
 
 # ------------------------------------------------------------------
