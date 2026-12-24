@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://keks-maker.github.io/streaming-hub/sitemap.xml

@@ -17,11 +17,12 @@ Ausführliche Funktionsbeschreibung: [Webseite](https://keks-maker.github.io/str
 
 ### Funktionen
 
-- **Live-TV** mit Senderkacheln, Favoriten, Programmführer (EPG), Aufnahmen und Zeitversetztem Fernsehen
+- **Live-TV** mit Senderkacheln, Favoriten, Programmführer (EPG), Aufnahmen und Zeitversetztem Fernsehen; zweite Senderliste „Free TV“ mit 35 deutschen Sendern
 - **Radio** mit rund 250 deutschen Sendern, eigenen Sendern, Mini-Player und Steuerung aus dem Menüzeilensymbol
 - **Podcasts** suchen, abonnieren, Hörstatus und Fortsetzen
-- **Mediatheken** ARD, ZDF und ARTE direkt in der App, mit Downloads für den privaten Gebrauch
+- **Mediatheken** ARD, ZDF und ARTE direkt in der App, mit Kategorien über alle Sender („Beliebt bei …“), „Nächste Folge“ mit Autoplay, Jugendschutz-PIN (ZDF) und Downloads für den privaten Gebrauch
 - **Streaming-Dienste** mit Widevine (Netflix, Disney+, Prime Video) und YouTube mit Mini-Player
+- **Bedienung mit Pfeiltasten** auf der Startseite, in LiveTV, EPG, Radio, Podcasts und Mediathek, dazu die **Größe der App** (100 bis 200 %, Cmd/Strg + Plus, Minus, 0)
 - **Bild-in-Bild**, Verlauf, Backup/Restore, Hell- und Dunkel-Design
 - **Auto-Update** direkt aus der App
 
@@ -58,7 +59,7 @@ Der Update-Button in der Navigationsleiste zeigt den Status: grüner Haken (aktu
 
 ### Hinweise
 
-Die Aufnahme-Funktion nutzt gebündelte ffmpeg/ffprobe-Programme als eigene Prozesse (GPL-Builds). Quellcode und Lizenztexte stehen bei den jeweiligen Anbietern (osxexperts.net, evermeet.cx, johnvansickle.com).
+Die Aufnahme- und Download-Funktion nutzt die mitgelieferten Programme ffmpeg und ffprobe (Version 7.1.6, Eigenbau unter der LGPL, kein GPL- oder nonfree-Material) als eigene Prozesse. Quelltext, Prüfsumme und Build-Konfiguration stehen im Paket unter `bin/ffmpeg-legal/NOTICE.txt`; der Quelltext liegt auf https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz.
 
 ### Lizenz
 
@@ -79,11 +80,12 @@ Full feature description: [website](https://keks-maker.github.io/streaming-hub/e
 
 ### Features
 
-- **Live TV** with channel tiles, favorites, program guide (EPG), recordings and time-shifted viewing
+- **Live TV** with channel tiles, favorites, program guide (EPG), recordings and time-shifted viewing; a second channel list, "Free TV", with 35 German channels
 - **Radio** with around 250 German stations, custom stations, mini player and control from the menu bar icon
 - **Podcasts**: search, subscribe, listening progress and resume
-- **Media libraries** ARD, ZDF and ARTE directly in the app, with downloads for private use
+- **Media libraries** ARD, ZDF and ARTE directly in the app, with categories across all broadcasters ("Popular on ..."), "Next episode" with autoplay, parental-control PIN (ZDF) and downloads for private use
 - **Streaming services** with Widevine (Netflix, Disney+, Prime Video) and YouTube with mini player
+- **Arrow-key control** on the home page, in Live TV, EPG, radio, podcasts and media libraries, plus **app size** (100 to 200 %, Cmd/Ctrl + Plus, Minus, 0)
 - **Picture-in-picture**, history, backup/restore, light and dark theme
 - **Auto-update** directly from the app
 
@@ -120,7 +122,7 @@ The update button in the navigation bar shows the status: green check mark (up t
 
 ### Notes
 
-The recording feature uses bundled ffmpeg/ffprobe programs as separate processes (GPL builds). Source code and license texts are available from the respective providers (osxexperts.net, evermeet.cx, johnvansickle.com).
+The recording and download features use the bundled ffmpeg and ffprobe programs (version 7.1.6, own build under the LGPL, no GPL or nonfree code) as separate processes. Source, checksum and build configuration are listed in the package at `bin/ffmpeg-legal/NOTICE.txt`; the source is available at https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz.
 
 ### License
 
