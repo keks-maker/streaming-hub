@@ -63,8 +63,8 @@ header "Streaming Hub Installer"
 # OS / Arch
 # ------------------------------------------------------------------
 # >>> mac-bundle-install (von tests/install-bundle.test.js extrahiert und ausgefuehrt)
-# Nutzerdateien, deren Umzug in den Benutzerordner die App abwartet (Liste = lib/data/data-inventory.js, vom Test abgeglichen).
-MAC_USER_FILES="history.json tvsources-state.json recording-settings.json epg-view-settings.json ui-zoom-settings.json youtube-adblock-settings.json youtube-mini-settings.json youtube-playlist.json youtube-progress.json icloud-sync-settings.json icloud-sync-state.json icloud-helper-check.json wake-schedule.json radiosources-base.json radio-settings.json radio-stream-refresh.json podcasts.json podcast-state.json podcast-episodes.json podcast-settings.json mediathek-favorites.json mediathek-settings.json download-settings.json downloads.json subscriptions.json schedules.json"
+# Nutzerdateien, deren Umzug in den Benutzerordner die App abwartet (Liste und Muster in mac_legacy_unmigrated = lib/data/data-inventory.js, vom Test abgeglichen).
+MAC_USER_FILES="history.json tvsources-state.json recording-settings.json epg-view-settings.json ui-zoom-settings.json youtube-mini-settings.json youtube-playlist.json youtube-progress.json icloud-sync-settings.json icloud-sync-state.json icloud-helper-check.json wake-schedule.json radiosources-base.json radio-settings.json radio-stream-refresh.json podcasts.json podcast-state.json podcast-episodes.json podcast-settings.json mediathek-favorites.json mediathek-settings.json download-settings.json downloads.json subscriptions.json schedules.json"
 
 # Ort der App: STREAMING_HUB_APPLICATIONS_DIR (Test), sonst /Applications, wenn die App dort liegt (z. B. Homebrew-Cask) und nicht
 # zugleich im Benutzerordner, sonst ~/Applications.
@@ -101,6 +101,10 @@ mac_legacy_unmigrated() {
   legacy="$(readlink "$app/Contents/Resources/app")"
   for f in $MAC_USER_FILES; do
     if [ -f "$legacy/$f" ] && [ ! -f "$userdata/$f" ]; then return 0; fi
+  done
+  # Weitere YouTube-Einstellungsdateien per Muster; ohne Treffer bleibt das Muster stehen und besteht -f nicht.
+  for f in "$legacy"/youtube-*-settings.json; do
+    if [ -f "$f" ] && [ ! -f "$userdata/${f##*/}" ]; then return 0; fi
   done
   return 1
 }

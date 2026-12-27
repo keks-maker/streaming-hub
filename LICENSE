@@ -18,7 +18,7 @@ DEUTSCH
    Rechteinhaber haftet nicht für Schäden aus der Nutzung, soweit gesetzlich
    zulässig.
 5. Drittkomponenten (node_modules, Electron/castlabs, ffmpeg/ffprobe als
-   GPL-Builds in separaten Prozessen u. a.) unterliegen ihren eigenen Lizenzen.
+   LGPL-Builds in separaten Prozessen u. a.) unterliegen ihren eigenen Lizenzen.
 
 ENGLISH
 
@@ -35,6 +35,6 @@ ENGLISH
 4. The software is provided "as is", without warranty of any kind. To the
    extent permitted by law, the copyright holder is not liable for any damages
    arising from its use.
-5. Third-party components (node_modules, Electron/castlabs, ffmpeg/ffprobe GPL
+5. Third-party components (node_modules, Electron/castlabs, ffmpeg/ffprobe LGPL
    builds running as separate processes, etc.) are subject to their own
    licenses.
