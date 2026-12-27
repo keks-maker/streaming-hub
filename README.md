@@ -44,7 +44,8 @@ curl -fsSL https://raw.githubusercontent.com/keks-maker/streaming-hub/main/insta
 Der Installer lädt das passende Release-Paket und installiert es:
 
 - **Linux**: nach `~/.local/share/streaming-hub`, mit Eintrag im Anwendungsmenü.
-- **macOS**: als `~/Applications/Streaming Hub.app`; liegt die App nur unter `/Applications`, wird sie dort aktualisiert. Die App ist von Apple notarisiert. Node.js und Homebrew sind nicht nötig.
+- **macOS**: als `~/Applications/Streaming Hub.app`; liegt die App nur unter `/Applications`, wird sie dort aktualisiert. Die App ist von Apple notarisiert. Node.js ist nicht nötig.
+- **macOS mit Homebrew**: `brew install --cask keks-maker/tap/streaming-hub` installiert nach `/Applications`. Liegt die App schon unter `~/Applications`, entstünde so eine zweite Kopie.
 
 `INSTALL_DIR` ändert den Installationspfad nur unter Linux.
 
@@ -140,7 +141,8 @@ curl -fsSL https://raw.githubusercontent.com/keks-maker/streaming-hub/main/insta
 The installer downloads the matching release package and installs it:
 
 - **Linux**: to `~/.local/share/streaming-hub`, with an entry in the application menu.
-- **macOS**: as `~/Applications/Streaming Hub.app`; if the app is only present under `/Applications`, it is updated there. The app is notarized by Apple. Node.js and Homebrew are not needed.
+- **macOS**: as `~/Applications/Streaming Hub.app`; if the app is only present under `/Applications`, it is updated there. The app is notarized by Apple. Node.js is not needed.
+- **macOS with Homebrew**: `brew install --cask keks-maker/tap/streaming-hub` installs to `/Applications`. If the app is already in `~/Applications`, this would create a second copy.
 
 `INSTALL_DIR` changes the installation path on Linux only.
 
