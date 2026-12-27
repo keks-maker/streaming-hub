@@ -65,6 +65,8 @@ section.area-podcast { --area-c: var(--area-podcast); }
 section.area-settings { --area-c: var(--area-settings); }
 h2 { font-size: 28px; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 var(--space-3); padding-left: var(--space-3); border-left: 4px solid var(--area-c); }
 section ul { padding-left: var(--space-5); margin: var(--space-4) 0; }
+section ol { padding-left: var(--space-5); margin: var(--space-4) 0; }
+section h3 { font-size: var(--fs-section); margin: var(--space-6) 0 var(--space-3); }
 li { margin: var(--space-2) 0; color: var(--text-secondary); }
 li strong { color: var(--text-primary); }
 code { font-family: var(--mono); font-size: .9em; background: var(--surface-inset); padding: 1px 6px; border-radius: 6px; }
