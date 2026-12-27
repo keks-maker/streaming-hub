@@ -62,6 +62,179 @@ header "Streaming Hub Installer"
 # ------------------------------------------------------------------
 # OS / Arch
 # ------------------------------------------------------------------
+# >>> mac-bundle-install (von tests/install-bundle.test.js extrahiert und ausgefuehrt)
+# Nutzerdateien, deren Umzug in den Benutzerordner die App abwartet (Liste = lib/data/data-inventory.js, vom Test abgeglichen).
+MAC_USER_FILES="history.json tvsources-state.json recording-settings.json epg-view-settings.json ui-zoom-settings.json youtube-adblock-settings.json youtube-mini-settings.json youtube-playlist.json youtube-progress.json icloud-sync-settings.json icloud-sync-state.json icloud-helper-check.json wake-schedule.json radiosources-base.json radio-settings.json radio-stream-refresh.json podcasts.json podcast-state.json podcast-episodes.json podcast-settings.json mediathek-favorites.json mediathek-settings.json download-settings.json downloads.json subscriptions.json schedules.json"
+
+# Ort der App: STREAMING_HUB_APPLICATIONS_DIR (Test), sonst /Applications, wenn die App dort liegt (z. B. Homebrew-Cask) und nicht
+# zugleich im Benutzerordner, sonst ~/Applications.
+mac_app_path() {
+  local dir="${STREAMING_HUB_APPLICATIONS_DIR:-}"
+  if [ -z "$dir" ]; then
+    if [ -d "/Applications/Streaming Hub.app" ] && [ ! -d "$HOME/Applications/Streaming Hub.app" ]; then
+      dir="/Applications"
+    else
+      dir="$HOME/Applications"
+    fi
+  fi
+  echo "$dir/Streaming Hub.app"
+}
+
+mac_user_data_dir() {
+  echo "${STREAMING_HUB_USER_DATA:-$HOME/Library/Application Support/streaming-hub}"
+}
+
+# Schreibtest im Zielordner (legt ihn bei Bedarf an, soweit das ohne Rechte moeglich ist).
+mac_app_writable() {
+  mkdir -p "$1" 2>/dev/null || return 1
+  local probe="$1/.streaming-hub-schreibtest.$$"
+  : > "$probe" 2>/dev/null || return 1
+  rm -f "$probe"
+}
+
+# 0 = Altlayout (Resources/app ist ein Verweis) mit Nutzerdateien im alten Programmordner, die noch nicht in den Benutzerordner
+# umgezogen sind (Datenumzug steht aus): dort darf der Installer nichts ersetzen.
+mac_legacy_unmigrated() {
+  local app="$1" userdata="$2" legacy f
+  [ -L "$app/Contents/Resources/app" ] || return 1
+  [ -f "$userdata/.data-location.json" ] && return 1
+  legacy="$(readlink "$app/Contents/Resources/app")"
+  for f in $MAC_USER_FILES; do
+    if [ -f "$legacy/$f" ] && [ ! -f "$userdata/$f" ]; then return 0; fi
+  done
+  return 1
+}
+
+# Legt das unveraenderte Bundle $1 als $2 an: neben dem Ziel kopieren (gleicher Datentraeger), pruefen, per mv tauschen.
+# Das Siegel wird nie angefasst. Scheitert etwas, bleibt die bestehende Installation (oder kommt sofort zurueck).
+# Ein Rest des alten Layouts (Support-Ordner) bleibt liegen; die neue App benennt ihn nach dem ersten Start als Reserve um.
+install_mac_bundle() {
+  local src="$1" dest="$2" parent stage rollback
+  parent="$(dirname "$dest")"
+  stage="$parent/.$(basename "$dest").stage.$$"
+  rollback="$parent/.$(basename "$dest").rollback"
+  mkdir -p "$parent" || return 1
+  rm -rf "$stage"
+  # Rest eines unterbrochenen Austauschs (Ziel fehlt, Rollback da): zuerst zurueckholen, damit die App nie fehlt
+  if [ ! -e "$dest" ] && [ -e "$rollback" ]; then mv "$rollback" "$dest" || true; fi
+  ditto "$src" "$stage" || { rm -rf "$stage"; return 1; }
+  # Quarantaene nur entfernen, wenn gesetzt (sie veraendert das Siegel nicht)
+  if xattr -p com.apple.quarantine "$stage" >/dev/null 2>&1; then xattr -dr com.apple.quarantine "$stage" || true; fi
+  if ! codesign --verify --deep --strict "$stage" >/dev/null 2>&1; then rm -rf "$stage"; return 1; fi
+  rm -rf "$rollback"
+  if [ -e "$dest" ]; then
+    mv "$dest" "$rollback" || { rm -rf "$stage"; return 1; }
+  fi
+  if ! mv "$stage" "$dest"; then
+    rm -rf "$stage"
+    [ -e "$rollback" ] && mv "$rollback" "$dest"
+    return 1
+  fi
+  if ! codesign --verify --deep --strict "$dest" >/dev/null 2>&1; then
+    rm -rf "$dest"
+    [ -e "$rollback" ] && mv "$rollback" "$dest"
+    return 1
+  fi
+  rm -rf "$rollback"
+  return 0
+}
+# <<< mac-bundle-install
+
+# >>> release-helpers (von tests/install-release.test.js extrahiert und ausgefuehrt)
+# Erlaubte Download-Adressen: immer https; http nur mit STREAMING_HUB_ALLOW_LOCAL_HTTP=1 und nur fuer 127.0.0.1/localhost (Tests,
+# analog STREAMING_HUB_UPDATE_URL). Eine Adresse mit Benutzerangabe (user@host) wird nie als lokal gewertet.
+release_url_allowed() {
+  case "$1" in https://*) return 0 ;; esac
+  [ "${STREAMING_HUB_ALLOW_LOCAL_HTTP:-0}" = "1" ] || return 1
+  case "$1" in http://*) ;; *) return 1 ;; esac
+  local authority="${1#http://}"
+  authority="${authority%%[/?#]*}"
+  case "$authority" in
+    127.0.0.1|localhost|127.0.0.1:[0-9]*|localhost:[0-9]*) ;;
+    *) return 1 ;;
+  esac
+  case "$authority" in *[!0-9a-z.:]*) return 1 ;; esac
+  return 0
+}
+
+# Protokollliste fuer curl --proto zur Adresse (nur nach release_url_allowed aufrufen).
+release_curl_proto() {
+  case "$1" in http://*) echo '=http' ;; *) echo '=https' ;; esac
+}
+
+# python3 aus /usr/bin ist auf einem Mac ohne Command Line Tools ein Stub, dessen Aufruf den Installationsdialog oeffnet:
+# unter macOS nur nutzen, wenn ein Developer-Verzeichnis eingerichtet ist (xcode-select -p oeffnet keinen Dialog).
+system_python3() {
+  if [ "$(uname -s)" = "Darwin" ] && ! xcode-select -p >/dev/null 2>&1; then return 0; fi
+  command -v python3 || true
+}
+
+# JXA-Skript (osascript -l JavaScript) fuer die Release-Auswahl unter macOS ohne Node.js. Gleiche Regeln wie lib/github-releases.js
+# (Tag je Plattform, kein Draft/Prerelease, genau ein Asset mit erwartetem Namen, hoechste Version).
+# Modi: "count <datei>" gibt die Anzahl der Eintraege einer Seite aus; "select <ziel> <datei>..." gibt Version, Download-URL und
+# Dateiname je eine Zeile aus (leer = kein gueltiges Release).
+write_release_jxa() {
+  cat > "$1" <<'JXA'
+ObjC.import('Foundation');
+function run(argv) {
+  var read = function (f) {
+    return JSON.parse(ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError($(f), $.NSUTF8StringEncoding, $())));
+  };
+  if (argv[0] === 'count') {
+    var page = read(argv[1]);
+    return Array.isArray(page) ? String(page.length) : 'invalid';
+  }
+  var SEMVER = '(\\d+\\.\\d+\\.\\d+)';
+  var specs = {
+    'darwin-arm64': { tag: new RegExp('^v' + SEMVER + '$'), asset: function (v) { return 'Streaming.Hub-' + v + '-mac.zip'; } },
+    'darwin-x64': { tag: new RegExp('^v' + SEMVER + '-x64$'), asset: function (v) { return 'Streaming.Hub-' + v + '-mac-x64.zip'; } }
+  };
+  var spec = specs[argv[1]];
+  if (!spec) throw new Error('Keine Release-Kategorie fuer ' + argv[1]);
+  var cmp = function (a, b) {
+    var pa = a.split('.').map(Number), pb = b.split('.').map(Number);
+    for (var i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+    return 0;
+  };
+  var best = null;
+  for (var f = 2; f < argv.length; f++) {
+    var releases = read(argv[f]);
+    if (!Array.isArray(releases)) throw new Error('GitHub Releases API lieferte keine Release-Liste');
+    releases.forEach(function (r) {
+      if (!r || r.draft !== false || r.prerelease !== false || typeof r.tag_name !== 'string' || !Array.isArray(r.assets)) return;
+      var m = r.tag_name.match(spec.tag);
+      if (!m || r.assets.length !== 1) return;
+      var a = r.assets[0];
+      if (!a || a.name !== spec.asset(m[1]) || typeof a.browser_download_url !== 'string') return;
+      if (!best || cmp(m[1], best.version) > 0) best = { version: m[1], url: a.browser_download_url, name: a.name };
+    });
+  }
+  return best ? best.version + '\n' + best.url + '\n' + best.name : '';
+}
+JXA
+}
+
+# Neuestes gueltiges Release (macOS): select_release_mac <api-url> <ziel> <arbeitsordner>; Ausgabe Version/URL/Name je Zeile,
+# leer = keines. Rueckgabe 1 bei Netz-/Formatfehler.
+select_release_mac() {
+  local api="$1" target="$2" work="$3" proto sep page=1 count files=()
+  release_url_allowed "$api" || return 1
+  proto="$(release_curl_proto "$api")"
+  case "$api" in *\?*) sep='&' ;; *) sep='?' ;; esac
+  write_release_jxa "$work/select-release.js" || return 1
+  while :; do
+    curl -fsSL --proto "$proto" --tlsv1.2 --connect-timeout 15 --max-time 60 -H 'Accept: application/vnd.github+json' -H 'User-Agent: Streaming-Hub' "${api}${sep}per_page=100&page=${page}" -o "$work/releases-$page.json" || return 1
+    files+=("$work/releases-$page.json")
+    count="$(/usr/bin/osascript -l JavaScript "$work/select-release.js" count "$work/releases-$page.json")" || return 1
+    case "$count" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$count" -lt 100 ] && break
+    page=$((page + 1))
+    [ "$page" -le 50 ] || return 1
+  done
+  /usr/bin/osascript -l JavaScript "$work/select-release.js" select "$target" "${files[@]}"
+}
+# <<< release-helpers
+
 # >>> arch-helpers (von tests/install-arch.test.js extrahiert und ausgefuehrt)
 # Normalisiert Architektur-Namen auf arm64 | x64; leer bei unbekanntem Wert.
 normalize_arch() {
@@ -414,30 +587,34 @@ install_nodejs() {
   esac
 }
 
-if command -v node &>/dev/null; then
-  NODE_VERSION=$(node -v | sed 's/^v//')
-  NODE_MAJOR=${NODE_VERSION%%.*}
-  NODE_MINOR=${NODE_VERSION#*.}
-  NODE_MINOR=${NODE_MINOR%%.*}
-  if [ "$NODE_MAJOR" -lt "$MIN_NODE_MAJOR" ] || { [ "$NODE_MAJOR" -eq "$MIN_NODE_MAJOR" ] && [ "$NODE_MINOR" -lt "$MIN_NODE_MINOR" ]; }; then
-    warn "Node.js $(node -v) ist zu alt (>= $MIN_NODE_MAJOR.$MIN_NODE_MINOR benötigt). Führe Update durch …"
+# macOS-Release-Installation braucht kein Node.js (Release-Auswahl per osascript/JXA); frische Macs haben weder Node noch npm.
+# Node.js brauchen nur Linux (Release-Auswahl) und --source=git (Build).
+if [ "$OS" = "Linux" ] || [ "$INSTALL_SOURCE" = "git" ]; then
+  if command -v node &>/dev/null; then
+    NODE_VERSION=$(node -v | sed 's/^v//')
+    NODE_MAJOR=${NODE_VERSION%%.*}
+    NODE_MINOR=${NODE_VERSION#*.}
+    NODE_MINOR=${NODE_MINOR%%.*}
+    if [ "$NODE_MAJOR" -lt "$MIN_NODE_MAJOR" ] || { [ "$NODE_MAJOR" -eq "$MIN_NODE_MAJOR" ] && [ "$NODE_MINOR" -lt "$MIN_NODE_MINOR" ]; }; then
+      warn "Node.js $(node -v) ist zu alt (>= $MIN_NODE_MAJOR.$MIN_NODE_MINOR benötigt). Führe Update durch …"
+      if [ "$OS" = "Linux" ]; then
+        $UPDATE_CMD
+      fi
+      install_nodejs
+    else
+      info "Node.js $(node -v) OK"
+    fi
+  else
+    info "Installiere Node.js $MIN_NODE_MAJOR.$MIN_NODE_MINOR oder neuer …"
     if [ "$OS" = "Linux" ]; then
       $UPDATE_CMD
     fi
     install_nodejs
-  else
-    info "Node.js $(node -v) OK"
   fi
-else
-  info "Installiere Node.js $MIN_NODE_MAJOR.$MIN_NODE_MINOR oder neuer …"
-  if [ "$OS" = "Linux" ]; then
-    $UPDATE_CMD
-  fi
-  install_nodejs
 fi
 
-# npm prüfen (Linux-Release-Installation braucht nur node für die Release-Auswahl)
-if { [ "$OS" != "Linux" ] || [ "$INSTALL_SOURCE" = "git" ]; } && ! command -v npm &>/dev/null; then
+# npm prüfen (nur --source=git; Release-Installationen brauchen kein npm)
+if [ "$INSTALL_SOURCE" = "git" ] && ! command -v npm &>/dev/null; then
   warn "npm nicht gefunden – installiere nach …"
   case $PKG_MANAGER in
     apt|dnf|pacman) $INSTALL_CMD npm ;;
@@ -462,7 +639,6 @@ RELEASE_MODE=0
 RELEASE_VERSION=""
 RELEASE_APP=""
 RELEASE_TMP=""
-RELEASE_INSTALL_STAGE=""
 APP_BUNDLE_STAGE=""
 LINUX_RELEASE=0
 LINUX_STAGE=""
@@ -500,6 +676,20 @@ else
     error "In $INSTALL_DIR liegt eine Git-Installation. Aktualisieren mit: install.sh --source=git (oder Verzeichnis entfernen, um das Release-Paket zu installieren)."
   fi
   RELEASE_TMP="$(mktemp -d "${TMPDIR:-/tmp}/streaming-hub-release.XXXXXX")"
+  RELEASE_TARGET="$ELECTRON_PLATFORM-$ELECTRON_ARCH"
+  RELEASE_STATUS=0
+  if [ "$OS" = "Darwin" ]; then
+    # macOS: ohne Node.js (frische Macs haben keines): Auswahl per osascript/JXA, Regeln wie lib/github-releases.js
+    release_url_allowed "$RELEASES_API_URL" || error "Die Release-Adresse muss https sein ($RELEASES_API_URL). Es wurde nichts installiert."
+    RELEASE_SELECTED="$(select_release_mac "$RELEASES_API_URL" "$RELEASE_TARGET" "$RELEASE_TMP")" || RELEASE_STATUS=1
+    [ "$RELEASE_STATUS" = "0" ] && [ -z "$RELEASE_SELECTED" ] && RELEASE_STATUS=2
+    if [ "$RELEASE_STATUS" = "1" ]; then
+      error "Die GitHub-Release-Liste konnte nicht geladen oder gelesen werden. Es wurde nichts installiert."
+    fi
+    RELEASE_VERSION="$(printf '%s\n' "$RELEASE_SELECTED" | sed -n 1p)"
+    RELEASE_URL="$(printf '%s\n' "$RELEASE_SELECTED" | sed -n 2p)"
+    RELEASE_ASSET_NAME="$(printf '%s\n' "$RELEASE_SELECTED" | sed -n 3p)"
+  else
   RELEASE_LIB="$RELEASE_TMP/github-releases.js"
   RELEASE_HELPER="$RELEASE_TMP/select-release.js"
   curl -fsSL "$RAW_BASE/lib/github-releases.js" -o "$RELEASE_LIB" || error "Release-Kriterien konnten nicht geladen werden."
@@ -521,26 +711,30 @@ fetchReleaseCandidates(fetch, apiUrl, target).then(candidates => {
   process.exitCode = 1;
 });
 NODE
-  RELEASE_TARGET="$ELECTRON_PLATFORM-$ELECTRON_ARCH"
-  RELEASE_STATUS=0
   RELEASE_JSON="$(node "$RELEASE_HELPER" "$RELEASE_LIB" "$RELEASES_API_URL" "$RELEASE_TARGET")" || RELEASE_STATUS=$?
+  if [ "$RELEASE_STATUS" = "3" ]; then
+    error "Die geladenen Release-Kriterien sind veraltet (keine Plattform-Kategorien). Es wurde nichts installiert."
+  fi
+  if [ "$RELEASE_STATUS" = "0" ]; then
+    RELEASE_VERSION="$(node -p 'JSON.parse(process.argv[1]).version' "$RELEASE_JSON")"
+    RELEASE_URL="$(node -p 'JSON.parse(process.argv[1]).asset.browserDownloadUrl' "$RELEASE_JSON")"
+    RELEASE_ASSET_NAME="$(node -p 'JSON.parse(process.argv[1]).asset.name' "$RELEASE_JSON")"
+  fi
+  fi
   if [ "$RELEASE_STATUS" != "0" ]; then
-    if [ "$RELEASE_STATUS" = "3" ]; then
-      error "Die geladenen Release-Kriterien sind veraltet (keine Plattform-Kategorien). Es wurde nichts installiert."
-    fi
-    if [ "$RELEASE_STATUS" = "2" ] && [ "$ELECTRON_ARCH" = "x64" ]; then
+    if [ "$RELEASE_STATUS" = "2" ] && [ "$ELECTRON_ARCH" = "x64" ] && [ "$OS" = "Darwin" ]; then
       error "Für Intel-Macs (x64) gibt es noch kein Release. Es wird bewusst kein arm64-Release installiert."
     fi
     RELEASE_OS_LABEL="macOS"
     [ "$OS" = "Linux" ] && RELEASE_OS_LABEL="Linux"
     error "Kein gültiges GitHub-Release für $RELEASE_OS_LABEL $ELECTRON_ARCH gefunden (draft/prerelease, Tag oder Asset fehlen). Es gibt keinen Fallback auf Git-Tags oder andere Architekturen."
   fi
-  RELEASE_VERSION="$(node -p 'JSON.parse(process.argv[1]).version' "$RELEASE_JSON")"
-  RELEASE_URL="$(node -p 'JSON.parse(process.argv[1]).asset.browserDownloadUrl' "$RELEASE_JSON")"
-  RELEASE_ZIP="$RELEASE_TMP/$(node -p 'JSON.parse(process.argv[1]).asset.name' "$RELEASE_JSON")"
+  case "$RELEASE_ASSET_NAME" in ''|*/*|.*) error "Ungültiger Asset-Name im Release. Es wurde nichts installiert." ;; esac
+  release_url_allowed "$RELEASE_URL" || error "Die Download-Adresse des Release-Assets muss https sein. Es wurde nichts installiert."
+  RELEASE_ZIP="$RELEASE_TMP/$RELEASE_ASSET_NAME"
   RELEASE_STAGE="$RELEASE_TMP/extracted"
   info "Installiere GitHub-Release v$RELEASE_VERSION ($([ "$OS" = "Linux" ] && echo Linux || echo macOS) $ELECTRON_ARCH) …"
-  curl -fL --retry 3 --proto '=https' --tlsv1.2 "$RELEASE_URL" -o "$RELEASE_ZIP" || error "Release-Asset konnte nicht geladen werden."
+  curl -fL --retry 3 --proto "$(release_curl_proto "$RELEASE_URL")" --tlsv1.2 "$RELEASE_URL" -o "$RELEASE_ZIP" || error "Release-Asset konnte nicht geladen werden."
   mkdir -p "$RELEASE_STAGE"
   if [ "$OS" = "Linux" ]; then
     # >>> linux-release-install
@@ -585,7 +779,7 @@ NODE
   macho_matches_arch "$RELEASE_EXEC" "$ELECTRON_ARCH" || error "Das Release-Asset enthält kein Programm für diese Architektur ($ELECTRON_ARCH): $(file -b "$RELEASE_EXEC" 2>/dev/null || echo 'Hauptprogramm nicht lesbar'). Es wurde nichts installiert."
 
   EVS_PY="${EVS_PYTHON:-$HOME/evs-venv/bin/python3}"
-  if [ ! -x "$EVS_PY" ]; then EVS_PY="$(command -v python3 || true)"; fi
+  if [ ! -x "$EVS_PY" ]; then EVS_PY="$(system_python3)"; fi
   if [ -n "$EVS_PY" ] && "$EVS_PY" -c "import castlabs_evs" >/dev/null 2>&1; then
     info "Prüfe EVS/VMP-Signatur des Release-Assets …"
     "$EVS_PY" -m castlabs_evs.vmp verify-pkg "$(dirname "$RELEASE_APP")" || error "EVS-Signaturprüfung des Release-Assets fehlgeschlagen."
@@ -593,34 +787,39 @@ NODE
     info "Prüfe codesign-Signatur des Release-Assets …"
     codesign --verify --deep --strict "$RELEASE_APP" || error "Keine gültige macOS-Signatur im Release-Asset."
   fi
-
-  RELEASE_APP_SOURCE="$RELEASE_APP/Contents/Resources/app"
-  if [ -d "$RELEASE_APP_SOURCE" ]; then
-    : # Neue Releases mit asar:false verwenden das erwartete Verzeichnis.
-  elif [ -f "$RELEASE_APP/Contents/Resources/app.asar" ]; then
-    # Bereits veröffentlichte 0.5.x-ZIPs enthalten noch app.asar. Für
-    # Rückwärtskompatibilität entpacken wir sie in dasselbe Staging-Layout.
-    info "Entpacke legacy app.asar in das Installations-Staging …"
-    RELEASE_APP_SOURCE="$RELEASE_TMP/app-unpacked"
-    npx --yes @electron/asar@3.4.1 extract "$RELEASE_APP/Contents/Resources/app.asar" "$RELEASE_APP_SOURCE" || error "Legacy app.asar konnte nicht entpackt werden."
-  else
-    error "Release-App enthält weder Contents/Resources/app noch app.asar."
+  # Notarisiertes Release (Developer ID, Team LXXDCD6K7Z): wird unverändert installiert (kein Symlink, kein Neusignieren).
+  # Prüfung: Team-Pin, Gatekeeper-Quelle "Notarized Developer ID" (offline dank gestapeltem Ticket) und gestapeltes Ticket.
+  RELEASE_DEVID=0
+  RELEASE_SIG_INFO="$(codesign -dvv "$RELEASE_APP" 2>&1 || true)"
+  if printf '%s\n' "$RELEASE_SIG_INFO" | grep -q '^Authority=Developer ID Application:' \
+     && ! printf '%s\n' "$RELEASE_SIG_INFO" | grep -q '^TeamIdentifier=LXXDCD6K7Z$'; then
+    error "Das Release-Asset ist mit einem fremden Developer-ID-Team signiert (erwartet: LXXDCD6K7Z). Es wurde nichts installiert."
   fi
-  # So zerstört ein fehlendes codesign/EVS die bestehende Installation nicht.
-  mkdir -p "$(dirname "$INSTALL_DIR")"
-  RELEASE_INSTALL_STAGE="$RELEASE_TMP/install-stage"
-  mkdir -p "$RELEASE_INSTALL_STAGE"
-  RELEASE_USER_BACKUP="$RELEASE_TMP/user-backup"
-  mkdir -p "$RELEASE_USER_BACKUP"
-  for user_file in services.json tvsources.json history.json; do
-    [ -f "$INSTALL_DIR/$user_file" ] && cp -p "$INSTALL_DIR/$user_file" "$RELEASE_USER_BACKUP/$user_file"
-  done
-  ditto "$RELEASE_APP_SOURCE" "$RELEASE_INSTALL_STAGE"
-  for user_file in services.json tvsources.json history.json; do
-    [ -f "$RELEASE_USER_BACKUP/$user_file" ] && cp -p "$RELEASE_USER_BACKUP/$user_file" "$RELEASE_INSTALL_STAGE/$user_file"
-  done
+  if printf '%s\n' "$RELEASE_SIG_INFO" | grep -q '^Authority=Developer ID Application: .*(LXXDCD6K7Z)'; then
+    printf '%s\n' "$RELEASE_SIG_INFO" | grep -q 'flags=0x[0-9a-f]*([^)]*runtime' || error "Im Release-Asset fehlt die Hardened Runtime. Es wurde nichts installiert."
+    SPCTL_OUT="$(spctl -a -vv -t exec "$RELEASE_APP" 2>&1)" || error "Gatekeeper lehnt das Developer-ID-Release-Asset ab (nicht notarisiert?). Es wurde nichts installiert."
+    printf '%s\n' "$SPCTL_OUT" | grep -q 'source=Notarized Developer ID' || error "Das Release-Asset ist nicht notarisiert. Es wurde nichts installiert."
+    if xcode-select -p >/dev/null 2>&1 && xcrun --find stapler >/dev/null 2>&1; then
+      xcrun stapler validate "$RELEASE_APP" >/dev/null 2>&1 || error "Das Notarisierungs-Ticket im Release-Asset fehlt oder ist ungültig. Es wurde nichts installiert."
+    fi
+    RELEASE_DEVID=1
+    info "Release-Asset ist mit Developer ID signiert und notarisiert; es wird unverändert installiert."
+  fi
+  if [ "$RELEASE_DEVID" != "1" ] && [ "${STREAMING_HUB_TEST_BUILD:-0}" != "1" ]; then
+    error "Das Release-Asset ist nicht mit Developer ID (Team LXXDCD6K7Z) signiert und notarisiert. Es wurde nichts installiert."
+  fi
+
+  # Das Paket ist ein vollständiges Bundle (Programmcode in Contents/Resources/app). Es wird 1:1 an den Installationsort gelegt.
+  [ -d "$RELEASE_APP/Contents/Resources/app" ] || error "Release-App enthält kein Contents/Resources/app. Es wurde nichts installiert."
+  MAC_APP="$(mac_app_path)"
+  mac_app_writable "$(dirname "$MAC_APP")" || error "Für den Ordner $(dirname "$MAC_APP") fehlt die Berechtigung zum Schreiben. Es wurde nichts verändert."
+  if mac_legacy_unmigrated "$MAC_APP" "$(mac_user_data_dir)"; then
+    error "Auf diesem Mac liegen noch Einstellungen im alten Programmordner. Bitte aktualisiere Streaming Hub zuerst in der App und bestätige den Dialog zum neuen Speicherort (Einstellungen, Update). Es wurde nichts verändert."
+  fi
+  install_mac_bundle "$RELEASE_APP" "$MAC_APP" || error "Installation abgebrochen; die bestehende Installation bleibt erhalten."
+  info "Streaming Hub installiert in $MAC_APP (unverändertes Bundle, Siegel bleibt gültig)."
+  MAC_BUNDLE_INSTALLED=1
   RELEASE_MODE=1
-  cd "$RELEASE_INSTALL_STAGE"
   fi
 fi
 
@@ -699,6 +898,9 @@ if [ "$LINUX_RELEASE" = "1" ]; then
   LAUNCHER="$INSTALL_DIR/streaming-hub"
   DESKTOP_ICON="$INSTALL_DIR/resources/app/assets/icon.svg"
 fi
+if [ "${MAC_BUNDLE_INSTALLED:-0}" = "1" ]; then
+  LAUNCHER="$MAC_APP/Contents/MacOS/Streaming Hub"
+fi
 if [ "$OS" = "Linux" ]; then
   DESKTOP_FILE="$HOME/.local/share/applications/streaming-hub.desktop"
   mkdir -p "$(dirname "$DESKTOP_FILE")"
@@ -720,45 +922,24 @@ EOF
     update-desktop-database "$HOME/.local/share/applications/" &>/dev/null || true
   fi
   info "Desktop-Eintrag: $DESKTOP_FILE"
-else
+elif [ "${MAC_BUNDLE_INSTALLED:-0}" = "0" ]; then
+  # macOS im Quellmodus (--source=git): Wrapper um das Electron-Binary, Resources/app zeigt auf das Checkout (nur Entwicklung).
   APP_BUNDLE="$HOME/Applications/Streaming Hub.app"
   APP_RESOURCES="$APP_BUNDLE/Contents/Resources"
   APP_VERSION=$(node -p "require('./package.json').version")
   mkdir -p "$HOME/Applications"
   APP_BUNDLE_STAGE="$HOME/Applications/.Streaming Hub.app.stage.$$"
   rm -rf "$APP_BUNDLE_STAGE"
-  if [ "$RELEASE_MODE" = "1" ]; then
-    ditto "$RELEASE_APP" "$APP_BUNDLE_STAGE"
-    # Das Release-Staging wird nach dem Signieren nach INSTALL_DIR verschoben
-    # und der Temp-Pfad danach vom EXIT-Trap gelöscht; der Symlink muss deshalb
-    # dauerhaft auf das finale Installationsverzeichnis zeigen.
-    APP_LINK_TARGET="$INSTALL_DIR"
-  else
-    ditto "$DIST_DIR/Electron.app" "$APP_BUNDLE_STAGE"
-    APP_LINK_TARGET="$INSTALL_DIR"
-  fi
+  ditto "$DIST_DIR/Electron.app" "$APP_BUNDLE_STAGE"
+  APP_LINK_TARGET="$INSTALL_DIR"
   APP_STAGE_RESOURCES="$APP_BUNDLE_STAGE/Contents/Resources"
   APP_STAGE_PLIST="$APP_BUNDLE_STAGE/Contents/Info.plist"
-  # Release-Modus: Das Build-Bundle trägt Name/Identifier/Version/Kategorie/Icon
-  # bereits korrekt. Nur bei Abweichung wird die Info.plist angepasst (jede
-  # Änderung bricht das Siegel; der Nicht-Release-Pfad setzt immer).
-  PLIST_NEEDS_UPDATE=1
-  if [ "$RELEASE_MODE" = "1" ]; then
-    PLIST_NEEDS_UPDATE=0
-    for kv in "CFBundleName=Streaming Hub" "CFBundleDisplayName=Streaming Hub" \
-      "CFBundleIdentifier=com.streaming-hub.app" "CFBundleVersion=$APP_VERSION" \
-      "CFBundleShortVersionString=$APP_VERSION" "LSApplicationCategoryType=public.app-category.video"; do
-      [ "$(plutil -extract "${kv%%=*}" raw -o - "$APP_STAGE_PLIST" 2>/dev/null)" = "${kv#*=}" ] || PLIST_NEEDS_UPDATE=1
-    done
-  fi
-  if [ "$PLIST_NEEDS_UPDATE" = "1" ]; then
-    plutil -replace CFBundleName -string "Streaming Hub" "$APP_STAGE_PLIST"
-    plutil -replace CFBundleDisplayName -string "Streaming Hub" "$APP_STAGE_PLIST"
-    plutil -replace CFBundleIdentifier -string "com.streaming-hub.app" "$APP_STAGE_PLIST"
-    plutil -replace CFBundleVersion -string "$APP_VERSION" "$APP_STAGE_PLIST"
-    plutil -replace CFBundleShortVersionString -string "$APP_VERSION" "$APP_STAGE_PLIST"
-    plutil -replace LSApplicationCategoryType -string "public.app-category.video" "$APP_STAGE_PLIST"
-  fi
+  plutil -replace CFBundleName -string "Streaming Hub" "$APP_STAGE_PLIST"
+  plutil -replace CFBundleDisplayName -string "Streaming Hub" "$APP_STAGE_PLIST"
+  plutil -replace CFBundleIdentifier -string "com.streaming-hub.app" "$APP_STAGE_PLIST"
+  plutil -replace CFBundleVersion -string "$APP_VERSION" "$APP_STAGE_PLIST"
+  plutil -replace CFBundleShortVersionString -string "$APP_VERSION" "$APP_STAGE_PLIST"
+  plutil -replace LSApplicationCategoryType -string "public.app-category.video" "$APP_STAGE_PLIST"
   rm -rf "$APP_STAGE_RESOURCES/app"
   ln -s "$APP_LINK_TARGET" "$APP_STAGE_RESOURCES/app"
   # Icon-Konsistenz: CFBundleIconFile darf nur auf eine existierende Datei in
@@ -769,15 +950,11 @@ else
   # das wird erst NACH dem Signieren ersetzt (Regression aus v0.5.18, e5def7a).
   ICON_FILE="$(plutil -extract CFBundleIconFile raw -o - "$APP_STAGE_PLIST" 2>/dev/null || true)"
   ICON_FILE="${ICON_FILE%.icns}.icns"
-  if [ "$RELEASE_MODE" = "1" ] && [ "$ICON_FILE" != ".icns" ] && [ -f "$APP_STAGE_RESOURCES/$ICON_FILE" ]; then
-    info "Release-Bundle hat bereits ein konsistentes Icon ($ICON_FILE) — unverändert."
-  else
-    MAC_ICON_SCRIPT="$(pwd)/scripts/stage-mac-icon.js"
-    [ -f "$MAC_ICON_SCRIPT" ] || MAC_ICON_SCRIPT="$INSTALL_DIR/scripts/stage-mac-icon.js"
-    [ -f "$MAC_ICON_SCRIPT" ] || error "scripts/stage-mac-icon.js fehlt im Release-Paket (erwartet: $MAC_ICON_SCRIPT); Installation abgebrochen, bestehende Installation bleibt erhalten."
-    if ! node "$MAC_ICON_SCRIPT" "$APP_BUNDLE_STAGE" "$APP_LINK_TARGET" "$RELEASE_INSTALL_STAGE"; then
-      error "App-Icon konnte nicht konsistent ins Bundle gestagt werden; bestehende Installation bleibt erhalten."
-    fi
+  MAC_ICON_SCRIPT="$(pwd)/scripts/stage-mac-icon.js"
+  [ -f "$MAC_ICON_SCRIPT" ] || MAC_ICON_SCRIPT="$INSTALL_DIR/scripts/stage-mac-icon.js"
+  [ -f "$MAC_ICON_SCRIPT" ] || error "scripts/stage-mac-icon.js fehlt (erwartet: $MAC_ICON_SCRIPT); Installation abgebrochen, bestehende Installation bleibt erhalten."
+  if ! node "$MAC_ICON_SCRIPT" "$APP_BUNDLE_STAGE" "$APP_LINK_TARGET"; then
+    error "App-Icon konnte nicht konsistent ins Bundle gestagt werden; bestehende Installation bleibt erhalten."
   fi
 
   # ------------------------------------------------------------------
@@ -789,7 +966,7 @@ else
   # ------------------------------------------------------------------
   EVS_PY="${EVS_PYTHON:-$HOME/evs-venv/bin/python3}"
   if [ ! -x "$EVS_PY" ]; then
-    EVS_PY="$(command -v python3 || true)"
+    EVS_PY="$(system_python3)"
   fi
   if [ -n "$EVS_PY" ] && "$EVS_PY" -c "import castlabs_evs" >/dev/null 2>&1; then
     info "EVS/VMP-Signierung des App-Bundles (Widevine) …"
@@ -825,13 +1002,7 @@ else
     info "codesign-Signatur gültig."
   fi
 
-  # Erst nach erfolgreicher Prüfung werden Support-Verzeichnis und Wrapper
-  # ersetzt. Bis hierhin wurde die bestehende Installation nicht verändert.
-  if [ "$RELEASE_MODE" = "1" ]; then
-    rm -rf "$INSTALL_DIR"
-    mv "$RELEASE_INSTALL_STAGE" "$INSTALL_DIR"
-    RELEASE_INSTALL_STAGE=""
-  fi
+  # Erst nach erfolgreicher Prüfung wird der Wrapper ersetzt. Bis hierhin wurde die bestehende Installation nicht verändert.
   rm -rf "$APP_BUNDLE"
   mv "$APP_BUNDLE_STAGE" "$APP_BUNDLE"
   APP_BUNDLE_STAGE=""
@@ -872,9 +1043,15 @@ if [ "$LINUX_RELEASE" = "1" ]; then
     setup_apparmor_profile "$INSTALL_DIR/streaming-hub" || true
   fi
 fi
-info "Streaming Hub ist installiert in:  $INSTALL_DIR"
+if [ "${MAC_BUNDLE_INSTALLED:-0}" = "1" ]; then
+  info "Streaming Hub ist installiert in:  $MAC_APP"
+else
+  info "Streaming Hub ist installiert in:  $INSTALL_DIR"
+fi
 info "Starten mit:                      streaming-hub"
-if [ "$OS" = "Darwin" ]; then
+if [ "${MAC_BUNDLE_INSTALLED:-0}" = "1" ]; then
+  info "Oder über:                        $MAC_APP"
+elif [ "$OS" = "Darwin" ]; then
   info "Oder über:                        $HOME/Applications/Streaming Hub.app"
 else
   info "Oder über das Anwendungsmenü:     Streaming Hub"
