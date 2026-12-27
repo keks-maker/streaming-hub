@@ -88,7 +88,7 @@ Alternativ gibt es unter [Releases](https://github.com/keks-maker/streaming-hub/
 
 ### Auto-Update
 
-Der Update-Button in der Navigationsleiste zeigt den Status: grüner Haken (aktuell) oder roter Pfeil (Update verfügbar). Ein Klick lädt die neue Version und startet die App neu. Läuft eine Aufnahme oder beginnt eine geplante in weniger als 15 Minuten, wird das Update abgelehnt. Startet eine neue Version nicht, kommt automatisch die vorherige zurück.
+Der Update-Button in der Navigationsleiste zeigt den Status: grüner Haken (aktuell) oder roter Pfeil (Update verfügbar). Ein Klick lädt die neue Version und startet die App neu. Läuft eine Aufnahme oder beginnt eine geplante in weniger als 15 Minuten, wird das Update abgelehnt. Startet eine neue Version nicht, kommt unter macOS und Windows automatisch die vorherige zurück.
 
 ### Hinweise
 
@@ -184,7 +184,7 @@ Alternatively, the packages are available for download under [Releases](https://
 
 ### Auto-update
 
-The update button in the navigation bar shows the status: green check mark (up to date) or red arrow (update available). One click downloads the new version and restarts the app. The update is refused while a recording is running or a scheduled one starts in less than 15 minutes. If a new version fails to start, the previous one is restored automatically.
+The update button in the navigation bar shows the status: green check mark (up to date) or red arrow (update available). One click downloads the new version and restarts the app. The update is refused while a recording is running or a scheduled one starts in less than 15 minutes. If a new version fails to start, the previous one is restored automatically on macOS and Windows.
 
 ### Notes
 
