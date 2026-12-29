@@ -10,12 +10,12 @@
 #
 # Optional: Installationsverzeichnis via INSTALL_DIR=/pfad setzen
 #
-# --source=git (Entwickleroption) klont das private Quell-Repo keks-maker/streaming-hub-src
-# und funktioniert nur mit Zugriff darauf; normale Nutzer verwenden das Release-Paket.
+# --source=git (Entwickleroption) klont das Repo aus STREAMING_HUB_REPO_URL (Zugriff aufs private
+# Quell-Repo nötig); normale Nutzer verwenden das Release-Paket.
 
 set -euo pipefail
 
-REPO_URL="${STREAMING_HUB_REPO_URL:-https://github.com/keks-maker/streaming-hub-src.git}"
+REPO_URL="${STREAMING_HUB_REPO_URL:-}"
 RAW_BASE="${STREAMING_HUB_RAW_BASE:-https://raw.githubusercontent.com/keks-maker/streaming-hub/main}"
 RELEASES_API_URL="${STREAMING_HUB_RELEASES_API_URL:-https://api.github.com/repos/keks-maker/streaming-hub/releases}"
 INSTALL_SOURCE="${STREAMING_HUB_SOURCE:-release}"
@@ -672,6 +672,7 @@ if [ "$INSTALL_SOURCE" = "git" ]; then
     fi
     info "Klone Repository nach $INSTALL_DIR …"
     mkdir -p "$(dirname "$INSTALL_DIR")"
+    [ -n "$REPO_URL" ] || error "Für --source=git die Adresse des Quell-Repos in STREAMING_HUB_REPO_URL angeben; ohne Zugriff den Installer ohne diese Option verwenden."
     git clone "$REPO_URL" "$INSTALL_DIR" || error "Klonen fehlgeschlagen. --source=git funktioniert nur mit Zugriff auf das private Quell-Repo ($REPO_URL); ohne Zugriff den Installer ohne diese Option verwenden."
     cd "$INSTALL_DIR"
   fi

@@ -23,7 +23,7 @@ Ausführliche Funktionsbeschreibung: [Webseite](https://keks-maker.github.io/str
 - **Mediatheken** ARD, ZDF und ARTE sowie 3sat, KiKA, phoenix, funk und ONE direkt in der App, dazu die ARD-Sender (BR, hr, MDR, NDR, Radio Bremen, rbb, SR, SWR, WDR, ARD alpha, tagesschau24), mit Senderauswahl, Kategorien über alle Sender („Beliebt bei …“), eigenen Reihen für 3sat, KiKA, phoenix, funk und ONE, Senderseiten mit nur eigenen Inhalten, „Weiterschauen“ mit einem Klick, Gesehen-Kennzeichen in den Folgenlisten, „Nächste Folge“ mit Autoplay, Jugendschutz-PIN (ZDF) und Downloads für den privaten Gebrauch
 - **Streaming-Dienste** mit Widevine (Netflix, Disney+, Prime Video) und YouTube mit Mini-Player; wer einen Dienst verlässt, hält dessen Video an und findet es bei der Rückkehr an derselben Stelle (Musik läuft weiter)
 - **Bedienung mit Pfeiltasten** auf der Startseite, in LiveTV, EPG, Radio, Podcasts und Mediathek, dazu die **Anzeigegröße der App** (100 bis 200 %, Cmd/Strg + Plus, Minus, 0)
-- **iCloud-Abgleich** (nur macOS, zunächst ausgeschaltet; Einstellungen → Streaming → iCloud, iCloud-Konto nötig): gemerkte Serien, Folgenstand, YouTube-Fortschritt und Warteschlange mit Streaming Hub auf iPad und Apple TV
+- **iCloud-Abgleich** (nur macOS ab macOS 14, zunächst ausgeschaltet; Einstellungen → Streaming → iCloud, iCloud-Konto nötig): gemerkte Serien, Folgenstand, YouTube-Fortschritt und Warteschlange mit Streaming Hub auf iPad und Apple TV
 - **Bild-in-Bild**, Verlauf, Backup/Restore, Hell- und Dunkel-Design
 - **Auto-Update** direkt aus der App
 
@@ -121,7 +121,7 @@ Full feature description: [website](https://keks-maker.github.io/streaming-hub/e
 - **Media libraries** ARD, ZDF and ARTE plus 3sat, KiKA, phoenix, funk and ONE directly in the app, along with the ARD broadcasters (BR, hr, MDR, NDR, Radio Bremen, rbb, SR, SWR, WDR, ARD alpha, tagesschau24), with a channel picker, categories across all broadcasters ("Popular on ..."), separate rows for 3sat, KiKA, phoenix, funk and ONE, channel pages with only their own content, one-click "Continue watching", watched markers in episode lists, "Next episode" with autoplay, parental-control PIN (ZDF) and downloads for private use
 - **Streaming services** with Widevine (Netflix, Disney+, Prime Video) and YouTube with mini player; leaving a service pauses its video, and you find it at the same spot when you return (music keeps playing)
 - **Arrow-key control** on the home page, in Live TV, EPG, radio, podcasts and media libraries, plus **app size** (100 to 200 %, Cmd/Ctrl + Plus, Minus, 0)
-- **iCloud sync** (macOS only, off by default; Settings → Streaming → iCloud, requires an iCloud account): saved series, episode progress, YouTube progress and queue with Streaming Hub on iPad and Apple TV
+- **iCloud sync** (macOS 14 or later only, off by default; Settings → Streaming → iCloud, requires an iCloud account): saved series, episode progress, YouTube progress and queue with Streaming Hub on iPad and Apple TV
 - **Picture-in-picture**, history, backup/restore, light and dark theme
 - **Auto-update** directly from the app
 
