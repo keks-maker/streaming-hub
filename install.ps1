@@ -87,6 +87,8 @@ function Invoke-StreamingHubInstall {
   $stage = Join-Path $parent ".$leaf.update-$PID"
   $work = Join-Path $parent ".$leaf.download-$PID"
   $setupDir = Join-Path $parent ".$leaf.setup"
+  # Solange diese Datei die ID eines lebenden Prozesses nennt, laesst die App Marke und Rollback in Ruhe.
+  $installing = Join-Path $parent ".$leaf.installing"
 
   # ---- Hilfsfunktionen -----------------------------------------------------------------------------------------------
   # Prozesse aus dem Installationsordner. Get-Process statt WMI (Win32_Process braucht auf manchen PCs rund 30 s); WMI nur als
@@ -600,6 +602,7 @@ function Invoke-StreamingHubInstall {
       if (-not $hadOld -or -not (Get-VerifiedVersion $dest)) { throw "Ein Rollback-Ordner ist vorhanden, aber $dest ist nicht brauchbar. Die vorherige Installation bleibt unveraendert in $rollback." }
       Remove-Tree $rollback @($parent)
     }
+    try { [System.IO.File]::WriteAllText($installing, "$PID"); $Lock['installing'] = $installing } catch { Write-Warn "Hinweisdatei nicht geschrieben: $installing" }
     if ($hadOld) { Move-Dir $dest $rollback }
     try { Move-Dir $stage $dest } catch {
       if ($hadOld -and -not (Test-Path -LiteralPath $dest)) { Move-Dir $rollback $dest }
@@ -685,7 +688,8 @@ $shFailed = $false
 $shLock = @{}
 try { Invoke-StreamingHubInstall -Lock $shLock -Version $Version -AllowDowngrade ([bool]$AllowDowngrade) -Force ([bool]$Force) -InstallDir $InstallDir -NoShortcut ([bool]$NoShortcut) -NoRegistry ([bool]$NoRegistry) }
 catch { Write-Host ('FEHLER: ' + $_.Exception.Message) -ForegroundColor Red; $shFailed = $true }
-finally { if ($shLock['mutex']) { $shLock['mutex'].ReleaseMutex(); $shLock['mutex'].Dispose() } }
+finally { if ($shLock['installing']) { Remove-Item -LiteralPath $shLock['installing'] -Force -ErrorAction SilentlyContinue }
+  if ($shLock['mutex']) { $shLock['mutex'].ReleaseMutex(); $shLock['mutex'].Dispose() } }
 Remove-Item -Path Function:\Invoke-StreamingHubInstall -ErrorAction SilentlyContinue
 if ($shFailed) {
   # Als Datei gestartet: Exit-Code 1. Per iex/Skriptblock nur Code setzen (exit wuerde die Sitzung des Nutzers schliessen).
